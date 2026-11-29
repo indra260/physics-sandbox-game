@@ -284,7 +284,7 @@ function solveLinkVelocity(link) {
 }
 
 export class Engine {
-  constructor(width, height) {
+  constructor(width, height, rng) {
     this.width = width;
     this.height = height;
     this.bodies = [];
@@ -294,6 +294,15 @@ export class Engine {
     this.timeScale = 1;
     this.gravity = GRAVITY;
     this.events = [];
+    // The seeded generator the world was built with, when it has one.
+    // Every random-looking choice in here (blast spin, particle spray,
+    // exhaust jitter) draws from it, so a staged scene with a fixed seed
+    // replays exactly; without a seed the engine falls back to Math.random.
+    this.rng = rng || null;
+  }
+
+  nextRandom() {
+    return this.rng ? this.rng.next() : Math.random();
   }
 
   add(body) {
@@ -322,15 +331,15 @@ export class Engine {
       const imp = power * fall;
       b.vx += (dx / d) * imp / b.mass;
       b.vy += (dy / d) * imp / b.mass - imp * 0.25 / b.mass;
-      b.av += (Math.random() - 0.5) * 6 * fall;
+      b.av += (this.nextRandom() - 0.5) * 6 * fall;
       b.flash = 1;
     }
     for (let i = 0; i < 26; i += 1) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 60 + Math.random() * 320;
+      const a = this.nextRandom() * Math.PI * 2;
+      const sp = 60 + this.nextRandom() * 320;
       this.particles.push({
         x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80,
-        life: 0.5 + Math.random() * 0.6, max: 1.1, size: 3 + Math.random() * 6,
+        life: 0.5 + this.nextRandom() * 0.6, max: 1.1, size: 3 + this.nextRandom() * 6,
         color: ['#ff9d2e', '#ff5a2e', '#ffd23e', '#8a8f98'][i % 4], gravity: 300,
       });
     }
@@ -339,11 +348,11 @@ export class Engine {
 
   burst(x, y, color, count, speed) {
     for (let i = 0; i < count; i += 1) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = speed * (0.3 + Math.random() * 0.7);
+      const a = this.nextRandom() * Math.PI * 2;
+      const sp = speed * (0.3 + this.nextRandom() * 0.7);
       this.particles.push({
         x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        life: 0.4 + Math.random() * 0.5, max: 0.9, size: 2 + Math.random() * 4,
+        life: 0.4 + this.nextRandom() * 0.5, max: 0.9, size: 2 + this.nextRandom() * 4,
         color, gravity: 140,
       });
     }
@@ -370,9 +379,9 @@ export class Engine {
         b.vy += s * b.thrust * dt / b.mass;
         this.particles.push({
           x: b.x - c * (b.w / 2 + 6), y: b.y - s * (b.w / 2 + 6),
-          vx: -c * 120 + (Math.random() - 0.5) * 60, vy: -s * 120 + (Math.random() - 0.5) * 60,
-          life: 0.35, max: 0.35, size: 4 + Math.random() * 4,
-          color: ['#ff9d2e', '#ffd23e', '#ff5a2e'][Math.floor(Math.random() * 3)], gravity: -60,
+          vx: -c * 120 + (this.nextRandom() - 0.5) * 60, vy: -s * 120 + (this.nextRandom() - 0.5) * 60,
+          life: 0.35, max: 0.35, size: 4 + this.nextRandom() * 4,
+          color: ['#ff9d2e', '#ffd23e', '#ff5a2e'][Math.floor(this.nextRandom() * 3)], gravity: -60,
         });
         if (b.burn <= 0) b.lit = false;
       }

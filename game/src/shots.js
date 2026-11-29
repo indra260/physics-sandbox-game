@@ -14,10 +14,12 @@ function runSteps(world, seconds) {
 function stageLaunch(world) {
   world.setChallenge('topple');
   world.spawnPreset('catapult', 330, world.floorY);
-  // A second ball already sailing, so the motion reads at a glance —
-  // slow enough that the tower still stands in this frame.
+  // Two balls already sailing in a loose arc toward the tower, so the
+  // launch reads at a glance — slow enough that the tower still stands.
   const flyer = world.spawnPart('ball', 470, world.floorY - 230, 0);
   if (flyer) { flyer.vx = 300; flyer.vy = -240; }
+  const trailer = world.spawnPart('ball', 365, world.floorY - 180, 0);
+  if (trailer) { trailer.vx = 315; trailer.vy = -205; }
   runSteps(world, 0.7);
   return { screen: 'play' };
 }
@@ -30,7 +32,10 @@ function stageCollapse(world) {
   if (bomb) bomb.fuse = 0.4;
   // A plank bridge leaning on the tower for extra chaos.
   world.spawnPart('plank', 470, world.floorY - 90, 0.5);
-  runSteps(world, 1.1);
+  // 0.7 s catches the tower still falling — crates in the air, blast
+  // particles visible. Any later and it has settled into a flat pile;
+  // any earlier and the blast has barely reached it.
+  runSteps(world, 0.7);
   return { screen: 'play' };
 }
 

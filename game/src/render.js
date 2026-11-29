@@ -10,6 +10,10 @@ const SKY_BOT = '#4a6b8a';
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   let dpr = 1;
+  // The world time of the frame being painted. The rocket flame flickers
+  // off this instead of Math.random, so the same world time always paints
+  // the same flame — a staged screenshot is byte-identical between runs.
+  let flameTime = 0;
 
   function resize(w, h) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -65,7 +69,9 @@ export function createRenderer(canvas) {
   function drawGoalZone(world) {
     if (world.challenge !== 'bridge' && world.challenge !== 'rocket') return;
     if (GOAL_ZONE.x === 0) return;
-    const pulse = 0.55 + 0.25 * Math.sin(performance.now() / 300);
+    // Pulse off world time, not the wall clock, so a staged frame of this
+    // scene paints identically on every run.
+    const pulse = 0.55 + 0.25 * Math.sin(world.elapsed * 3.33);
     ctx.save();
     ctx.fillStyle = `rgba(126, 224, 129, ${pulse * 0.35})`;
     ctx.fillRect(GOAL_ZONE.x, GOAL_ZONE.y, GOAL_ZONE.w, GOAL_ZONE.h);
@@ -197,10 +203,14 @@ export function createRenderer(canvas) {
         ctx.textBaseline = 'middle';
         ctx.fillText('ROCKET', 0, 1);
         if (b.lit) {
+          // Flame length from the frame's world time (plus a per-body
+          // phase): it still flickers live, but a staged frame repaints
+          // identically because its world time never changes.
+          const flicker = 0.5 + 0.5 * Math.sin(flameTime * 43 + b.id * 2.39);
           ctx.fillStyle = '#ffd23e';
           ctx.beginPath();
           ctx.moveTo(-b.w / 2, -5);
-          ctx.lineTo(-b.w / 2 - 16 - Math.random() * 10, 0);
+          ctx.lineTo(-b.w / 2 - 16 - flicker * 10, 0);
           ctx.lineTo(-b.w / 2, 5);
           ctx.closePath();
           ctx.fill();
@@ -447,6 +457,7 @@ export function createRenderer(canvas) {
     const w = canvas.clientWidth || 1280;
     const h = canvas.clientHeight || 480;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) resize(w, h);
+    flameTime = world.elapsed;
     drawSky(w, h);
     drawGoalZone(world);
     for (const b of world.engine.bodies) if (!b.dead) drawBody(b);

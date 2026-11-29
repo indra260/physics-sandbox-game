@@ -6,7 +6,10 @@ import { createBody, createLink, Engine } from './physics.js';
 export const GOAL_ZONE = { x: 0, y: 0, w: 120, h: 110 };
 
 export function createWorld(width, height, random) {
-  const engine = new Engine(width, height - BOTTOM_BAR_H);
+  // The engine shares the world's seeded generator, so blasts, bursts and
+  // exhaust draw from the same sequence as the layout: a staged scene with
+  // a fixed seed replays frame for frame.
+  const engine = new Engine(width, height - BOTTOM_BAR_H, random);
   const world = {
     engine,
     width, height,
